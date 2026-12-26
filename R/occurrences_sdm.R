@@ -55,7 +55,8 @@
 #' @importFrom sf st_coordinates st_as_sf st_transform st_crs
 #' @importFrom stats na.omit
 #' @importFrom cli cli_alert_warning cli_abort
-#' @importFrom utils read.csv head
+#' @importFrom data.table fread
+#' @importFrom utils head
 #' @import checkCLI
 #'
 #' @global X Y
@@ -96,7 +97,7 @@ occurrences_sdm.sf <- function(occ, independent_test = NULL, p = 0.1, occ_crs = 
 #' @export
 occurrences_sdm.character <- function(occ, independent_test = NULL, p = 0.1, occ_crs = NULL,
                                       independent_test_crs = NULL, crs = NULL, ...) {
-  occ <- utils::read.csv(occ)
+  occ <- data.table::fread(file = occ, data.table = FALSE)
   occ <- .occurrences(occ, independent_test, p, occ_crs, independent_test_crs, crs, ...)
   return(occ)
 }

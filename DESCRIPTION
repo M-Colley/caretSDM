@@ -29,7 +29,7 @@ Imports:
     checkmate,
     cli,
     CoordinateCleaner,
-    data.table,
+    data.table (>= 1.16.0),
     dismo,
     dplyr,
     ECDFniche,

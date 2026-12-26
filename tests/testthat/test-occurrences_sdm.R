@@ -50,6 +50,56 @@ if (!identical(Sys.getenv("NOT_CRAN"), "false")) {
     expect_s3_class(occurrences_sdm(sf_occ), "occurrences")
   })
 
+  test_that("occurrences - csv file with comma separator", {
+    df <- data.frame(
+      species = c(rep("Aa", 5), rep("Bb", 5)),
+      decimalLongitude = runif(10),
+      decimalLatitude = runif(10)
+    )
+    csv_path <- tempfile(fileext = ".csv")
+    on.exit(unlink(csv_path), add = TRUE)
+    utils::write.csv(df, csv_path, row.names = FALSE)
+    oc <- occurrences_sdm(csv_path, occ_crs = 4326)
+    expect_s3_class(oc, "occurrences")
+    expect_equal(species_names(oc), c("Aa", "Bb"))
+    expect_equal(sum(n_records(oc)), 10)
+  })
+
+  test_that("occurrences - csv file with semicolon separator", {
+    df <- data.frame(
+      species = c(rep("Ageneiosus.inermis", 5), rep("Other.sp", 5)),
+      decimalLongitude = runif(10, -55, -50),
+      decimalLatitude = runif(10, -26, -24)
+    )
+    csv_path <- tempfile(fileext = ".csv")
+    on.exit(unlink(csv_path), add = TRUE)
+    utils::write.table(df, csv_path, sep = ";", row.names = FALSE)
+    oc <- occurrences_sdm(csv_path, occ_crs = 4326) |>
+      filter_species(spp = "Ageneiosus.inermis")
+    expect_s3_class(oc, "occurrences")
+    expect_equal(species_names(oc), "Ageneiosus.inermis")
+    expect_equal(as.numeric(n_records(oc)), 5)
+
+    csv2_path <- tempfile(fileext = ".csv")
+    on.exit(unlink(csv2_path), add = TRUE)
+    utils::write.csv2(df, csv2_path, row.names = FALSE)
+    oc2 <- occurrences_sdm(csv2_path, occ_crs = 4326) |>
+      filter_species(spp = "Ageneiosus.inermis")
+    expect_s3_class(oc2, "occurrences")
+    expect_equal(species_names(oc2), "Ageneiosus.inermis")
+    expect_equal(as.numeric(n_records(oc2)), 5)
+    expect_equal(get_coords(oc2), get_coords(occurrences_sdm(df, occ_crs = 4326) |>
+      filter_species(spp = "Ageneiosus.inermis")), tolerance = 1e-6)
+  })
+
+  test_that("occurrences - non-existent csv path with spaces errors as missing file", {
+    missing_path <- file.path(tempdir(), "my missing file.csv")
+    expect_error(
+      occurrences_sdm(missing_path, occ_crs = 4326),
+      "does not exist or is non-readable"
+    )
+  })
+
   test_that("occurrences - missing lat/long column", {
     tb <- tibble::tibble(spp_names = c(rep("Aa", 50), rep("Bb", 50)), decimalLatitude = runif(100))
     expect_error(occurrences_sdm(tb))
